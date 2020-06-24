@@ -2,8 +2,14 @@ package share;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 public final class ShareServer {
     private final int port;
@@ -26,13 +32,73 @@ public final class ShareServer {
             final Socket socket = listening.accept();
             new Thread(new Runnable() {
                 public void run() {
-                    try {
-                        socket.close();
-                    } catch (IOException ex) {
-                        return;
-                    }
+                    handle(socket);
                 }
             }).start();
+        }
+    }
+
+    void handle(Socket socket) {
+        try {
+            InputStream in = socket.getInputStream();
+            OutputStream out = socket.getOutputStream();
+            String line = LineIO.readLine(in);
+            if (line == null) {
+                return;
+            }
+            if ("LIST".equals(line)) {
+                doList(out);
+            } else {
+                LineIO.writeLine(out, "ERR command");
+            }
+        } catch (Exception ex) {
+            try {
+                LineIO.writeLine(socket.getOutputStream(), "ERR " + ex.getMessage());
+            } catch (IOException ignored) {
+                return;
+            }
+        } finally {
+            close(socket);
+        }
+    }
+
+    private void doList(OutputStream out) throws IOException {
+        List<File> only = listFiles();
+        if (only.isEmpty()) {
+            LineIO.writeLine(out, "ERR empty");
+            return;
+        }
+        LineIO.writeLine(out, "OK " + only.size());
+        for (int i = 0; i < only.size(); i++) {
+            File file = only.get(i);
+            LineIO.writeLine(out, "FILE " + file.getName() + " " + file.length());
+        }
+        LineIO.writeLine(out, "END");
+    }
+
+    private List<File> listFiles() {
+        File[] files = root.listFiles();
+        List<File> only = new ArrayList<File>();
+        if (files != null) {
+            for (int i = 0; i < files.length; i++) {
+                if (files[i].isFile() && !files[i].getName().startsWith(".")) {
+                    only.add(files[i]);
+                }
+            }
+        }
+        Collections.sort(only, new Comparator<File>() {
+            public int compare(File left, File right) {
+                return left.getName().compareTo(right.getName());
+            }
+        });
+        return only;
+    }
+
+    private static void close(Socket socket) {
+        try {
+            socket.close();
+        } catch (IOException ex) {
+            return;
         }
     }
 }
