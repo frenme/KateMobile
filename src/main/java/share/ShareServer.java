@@ -48,6 +48,8 @@ public final class ShareServer {
             }
             if ("LIST".equals(line)) {
                 doList(out);
+            } else if (line.startsWith("PUT ")) {
+                doPut(in, out, line.substring(4));
             } else {
                 LineIO.writeLine(out, "ERR command");
             }
@@ -92,6 +94,37 @@ public final class ShareServer {
             }
         });
         return only;
+    }
+
+
+    private void doPut(InputStream in, OutputStream out, String text) throws IOException {
+        String[] parts = text.split(" ");
+        if (parts.length != 2) {
+            LineIO.writeLine(out, "ERR command");
+            return;
+        }
+        int size;
+        try {
+            size = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException ex) {
+            LineIO.writeLine(out, "ERR size");
+            return;
+        }
+        if (size < 0) {
+            LineIO.writeLine(out, "ERR size");
+            return;
+        }
+        File file = Storage.resolve(root, parts[0]);
+        LineIO.writeLine(out, "OK");
+        byte[] data = new byte[size];
+        LineIO.readFully(in, data);
+        java.io.FileOutputStream stored = new java.io.FileOutputStream(file);
+        try {
+            stored.write(data);
+        } finally {
+            stored.close();
+        }
+        LineIO.writeLine(out, "OK stored");
     }
 
     private static void close(Socket socket) {
