@@ -50,6 +50,8 @@ public final class ShareServer {
                 doList(out);
             } else if (line.startsWith("PUT ")) {
                 doPut(in, out, line.substring(4));
+            } else if (line.startsWith("GET ")) {
+                doGet(out, line.substring(4).trim());
             } else {
                 LineIO.writeLine(out, "ERR command");
             }
@@ -125,6 +127,19 @@ public final class ShareServer {
             stored.close();
         }
         LineIO.writeLine(out, "OK stored");
+    }
+
+
+    private void doGet(OutputStream out, String name) throws IOException {
+        File file = Storage.resolve(root, name);
+        if (!file.isFile()) {
+            LineIO.writeLine(out, "ERR not found");
+            return;
+        }
+        byte[] data = LineIO.readFile(file);
+        LineIO.writeLine(out, "OK " + data.length);
+        out.write(data);
+        out.flush();
     }
 
     private static void close(Socket socket) {
