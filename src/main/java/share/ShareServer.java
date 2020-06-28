@@ -12,12 +12,15 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class ShareServer {
+    static final int DEFAULT_MAX = 8 * 1024 * 1024;
     private final int port;
     private final File root;
+    int maxBytes;
 
     public ShareServer(int port, File root) {
         this.port = port;
         this.root = root;
+        this.maxBytes = DEFAULT_MAX;
     }
 
     ServerSocket listen() throws IOException {
@@ -112,7 +115,7 @@ public final class ShareServer {
             LineIO.writeLine(out, "ERR size");
             return;
         }
-        if (size < 0) {
+        if (size < 0 || size > maxBytes) {
             LineIO.writeLine(out, "ERR size");
             return;
         }
