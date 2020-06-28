@@ -136,7 +136,7 @@ public final class ShareServer {
     private void doGet(OutputStream out, String name) throws IOException {
         File file = Storage.resolve(root, name);
         if (!file.isFile()) {
-            LineIO.writeLine(out, "ERR not found");
+            LineIO.writeLine(out, "ERR missing");
             return;
         }
         byte[] data = LineIO.readFile(file);
