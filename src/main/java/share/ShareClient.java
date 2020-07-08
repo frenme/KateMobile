@@ -44,6 +44,7 @@ public final class ShareClient {
         String host = args[1];
         int port = Integer.parseInt(args[2]);
         Socket socket = new Socket(host, port);
+        try {
         OutputStream out = socket.getOutputStream();
         InputStream in = socket.getInputStream();
         if ("list".equals(args[0])) {
@@ -95,6 +96,9 @@ public final class ShareClient {
         } else {
             usage();
             System.exit(2);
+        }
+        } finally {
+            socket.close();
         }
     }
 
