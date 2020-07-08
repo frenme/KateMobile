@@ -71,10 +71,6 @@ public final class ShareServer {
 
     private void doList(OutputStream out) throws IOException {
         List<File> only = listFiles();
-        if (only.isEmpty()) {
-            LineIO.writeLine(out, "ERR empty");
-            return;
-        }
         LineIO.writeLine(out, "OK " + only.size());
         for (int i = 0; i < only.size(); i++) {
             File file = only.get(i);
